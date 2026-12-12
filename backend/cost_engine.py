@@ -122,7 +122,7 @@ def _pick_recommendation(priced_rows, task):
     return best["platform"], reason, alternatives
 
 
-def analyze(totals, prompt, file_types):
+def analyze(totals, prompt, file_types, output_tokens=None):
     task = detect_task(prompt, file_types)
     rows = []
     priced_candidates = []
@@ -131,6 +131,7 @@ def analyze(totals, prompt, file_types):
         info = CONFIG["platforms"][key]
         tokens = totals.get(key)
         available = _platform_available(key, tokens)
+        window = info.get("context_window")
         row = {
             "platform": key,
             "name": info["name"],
@@ -138,6 +139,12 @@ def analyze(totals, prompt, file_types):
             "approximate_tokens": info["approximate_tokens"],
             "free_tier": info["free_tier"],
             "paid_tier": info["paid_tier"],
+            "free_limit": info.get("free_limit", info["free_tier"]),
+            "paid_price": info.get("paid_price"),
+            "pricing_url": info.get("pricing_url", info["url"]),
+            "context_window": window,
+            "fits_context": None,
+            "context_used_percent": None,
             "url": info["url"],
             "input_tokens": tokens,
             "est_output_tokens": None,
@@ -146,9 +153,15 @@ def analyze(totals, prompt, file_types):
             "fit_score": _fit_score(key, task) if available else None,
         }
         if available:
-            out = estimate_output_tokens(tokens, task)
+            out = output_tokens if output_tokens else estimate_output_tokens(tokens, task)
             row["est_output_tokens"] = out
             row["est_cost_usd"] = platform_cost(key, tokens, out)
+            if window:
+                row["fits_context"] = tokens + out <= window
+                row["context_used_percent"] = round((tokens + out) / window * 100, 1)
+            else:
+                row["fits_context"] = True
+                row["context_used_percent"] = 0.0
             priced_candidates.append(row)
         elif tokens is None:
             row["unavailable_reason"] = "Token count unavailable for this provider right now."
@@ -156,7 +169,8 @@ def analyze(totals, prompt, file_types):
             row["unavailable_reason"] = "Gemini token counting is not configured (missing GOOGLE_API_KEY)."
         rows.append(row)
 
-    recommended, reason, alternatives = _pick_recommendation(priced_candidates, task)
+    fitting = [r for r in priced_candidates if r.get("fits_context", True)]
+    recommended, reason, alternatives = _pick_recommendation(fitting or priced_candidates, task)
 
     return {
         "task_type": task,

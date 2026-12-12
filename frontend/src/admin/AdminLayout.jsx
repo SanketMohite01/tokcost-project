@@ -19,7 +19,7 @@ export default function AdminLayout() {
     <div className="admin-shell">
       <header className="admin-topbar">
         <div className="admin-brand">
-          <Link to="/">← TokCost</Link>
+          <Link to="/">← TokenCost</Link>
           <span className="admin-title">Admin</span>
         </div>
         <div className="admin-topbar-actions">

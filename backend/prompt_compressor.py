@@ -44,22 +44,26 @@ MIN_REPEAT_WORDS = 6
 MAX_REPEAT_WORDS = 14
 MAX_WORDS_SCANNED = 3000
 
+LIGHT_FILLERS = FILLERS[:18]
 
-def _compress_plain(segment, removed):
-    for pattern, replacement in REPLACEMENTS:
-        def swap(m, replacement=replacement):
-            removed.append(f"{m.group(0).lower()} \u2192 {replacement}")
-            return replacement
-        segment = re.sub(pattern, swap, segment, flags=re.IGNORECASE)
 
-    for pattern in FILLERS:
+def _compress_plain(segment, removed, mode="balanced"):
+    if mode != "light":
+        for pattern, replacement in REPLACEMENTS:
+            def swap(m, replacement=replacement):
+                removed.append(f"{m.group(0).lower()} \u2192 {replacement}")
+                return replacement
+
+            segment = re.sub(pattern, swap, segment, flags=re.IGNORECASE)
+
+    for pattern in LIGHT_FILLERS if mode == "light" else FILLERS:
         def drop(m):
             removed.append(m.group(0).strip().lower())
             return ""
         segment = re.sub(pattern, drop, segment, flags=re.IGNORECASE)
 
-    # Only collapse repeated *letters-only* words ("the the"), never numbers.
-    segment = re.sub(r"\b([A-Za-z]+)(\s+\1\b)+", r"\1", segment, flags=re.IGNORECASE)
+    if mode != "light":
+        segment = re.sub(r"\b([A-Za-z]+)(\s+\1\b)+", r"\1", segment, flags=re.IGNORECASE)
     segment = re.sub(r"[ \t]+", " ", segment)
     segment = re.sub(r"[ \t]+([,.;:!?])", r"\1", segment)
     segment = re.sub(r"([,;:])(\s*[,;:])+", r"\1", segment)
@@ -81,7 +85,7 @@ def _compress_plain(segment, removed):
     return segment
 
 
-def _compress(text):
+def _compress(text, mode="balanced"):
     removed = []
     parts = CODE_FENCE.split(text)
     out = []
@@ -89,7 +93,7 @@ def _compress(text):
         if part.startswith("```"):
             out.append(part)
         else:
-            out.append(_compress_plain(part, removed))
+            out.append(_compress_plain(part, removed, mode))
     return "".join(out).strip(), removed
 
 
@@ -206,7 +210,9 @@ def _retained_notes(context_messages, prompt):
     return notes
 
 
-def compress_prompt(text, count_fn, context_json=None):
+def compress_prompt(text, count_fn, context_json=None, mode="balanced"):
+    if mode not in ("light", "balanced"):
+        mode = "balanced"
     empty = {
         "compressed": text or "",
         "raw_tokens": 0,
@@ -217,6 +223,7 @@ def compress_prompt(text, count_fn, context_json=None):
         "context_messages_used": 0,
         "retained_notes": [],
         "suggestions": [],
+        "mode": mode,
     }
     if not text or not text.strip():
         return empty
@@ -227,7 +234,7 @@ def compress_prompt(text, count_fn, context_json=None):
     suggestions = _find_repeated_phrases(text)
 
     raw_tokens = _safe_count(count_fn, text)
-    compressed, removed = _compress(text)
+    compressed, removed = _compress(text, mode)
     compressed_tokens = _safe_count(count_fn, compressed)
 
     unsafe = not _numbers_preserved(text, compressed)
@@ -267,4 +274,5 @@ def compress_prompt(text, count_fn, context_json=None):
         "retained_notes": retained_notes,
         "context_preview": context_block[:500] if context_block else "",
         "suggestions": suggestions,
+        "mode": mode,
     }

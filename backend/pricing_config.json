@@ -1,6 +1,6 @@
 {
   "last_verified": null,
-  "note": "Prices are USD per 1 million tokens. Check each provider's pricing page, update the numbers below, then set last_verified to today's date, for example 2026-10-20.",
+  "note": "Prices are USD per 1 million tokens. Check each provider's pricing page, update the numbers below, then set last_verified to today's date. Free-plan limits are message/time based and change often; they are shown as reference text only.",
   "platforms": {
     "chatgpt": {
       "name": "ChatGPT",
@@ -10,7 +10,11 @@
       "approximate_tokens": false,
       "free_tier": "The free plan has a limited number of messages per few hours. The limit changes with demand.",
       "paid_tier": "Plus and Pro plans raise the message limits.",
-      "url": "https://chatgpt.com"
+      "url": "https://chatgpt.com",
+      "context_window": 128000,
+      "free_limit": "Limited GPT-4o messages every few hours, then falls back to a smaller model.",
+      "paid_price": "Plus from $20/month",
+      "pricing_url": "https://openai.com/chatgpt/pricing"
     },
     "claude": {
       "name": "Claude",
@@ -20,7 +24,11 @@
       "approximate_tokens": true,
       "free_tier": "The free plan has a limited number of messages per time window. The limit resets periodically.",
       "paid_tier": "Pro and Max plans raise the message limits.",
-      "url": "https://claude.ai"
+      "url": "https://claude.ai",
+      "context_window": 200000,
+      "free_limit": "Limited messages per 5-hour window; long chats and files use it up faster.",
+      "paid_price": "Pro from $20/month",
+      "pricing_url": "https://claude.ai/upgrade"
     },
     "gemini": {
       "name": "Gemini",
@@ -30,7 +38,11 @@
       "approximate_tokens": false,
       "free_tier": "The free plan has daily usage limits that vary by model.",
       "paid_tier": "Google AI Pro raises the limits.",
-      "url": "https://gemini.google.com"
+      "url": "https://gemini.google.com",
+      "context_window": 1000000,
+      "free_limit": "Daily limits that vary by model; Flash allows the most use.",
+      "paid_price": "Google AI Pro from $19.99/month",
+      "pricing_url": "https://gemini.google/subscriptions/"
     }
   }
 }

@@ -14,6 +14,7 @@ import cost_engine
 import database
 import estimator
 from prompt_compressor import compress_prompt
+from aggressive_compressor import compress_aggressive
 from token_counter import count_tokens_gpt
 
 load_dotenv()
@@ -21,6 +22,8 @@ logger = logging.getLogger("tokcost")
 
 MAX_FILE_BYTES = 10 * 1024 * 1024
 MAX_FILES = 5
+MIN_OUTPUT_TOKENS = 50
+MAX_OUTPUT_TOKENS = 8000
 SECRET_KEY = os.getenv("SECRET_KEY", "change-me-in-production")
 
 app = FastAPI(title="TokCost API", version="0.3.0")
@@ -79,6 +82,12 @@ class SessionIn(BaseModel):
 class SessionUpdateIn(BaseModel):
     title: Optional[str] = Field(None, min_length=1, max_length=120)
     pinned: Optional[bool] = None
+
+
+class CompressIn(BaseModel):
+    prompt: str
+    mode: str = Field("balanced", pattern="^(light|balanced|aggressive)$")
+    context_json: Optional[str] = None
 
 
 class RoleUpdateIn(BaseModel):
@@ -168,10 +177,13 @@ def estimate(
     prompt: str = Form(""),
     files: List[UploadFile] = File(default=[]),
     context_json: str = Form(""),
+    output_tokens: Optional[int] = Form(None),
 ):
     prompt = prompt.strip()
     if not prompt and not files:
         raise HTTPException(status_code=400, detail="Enter a prompt or attach a file")
+    if output_tokens is not None:
+        output_tokens = max(MIN_OUTPUT_TOKENS, min(output_tokens, MAX_OUTPUT_TOKENS))
 
     user = auth.get_optional_user(request)
 
@@ -180,7 +192,12 @@ def estimate(
     totals = estimator.add_totals(prompt_tokens, *[r["tokens"] for r in file_results])
 
     compression = compress_prompt(prompt, count_tokens_gpt, context_json=context_json)
-    analysis = cost_engine.analyze(totals, prompt, [r["file_type"] for r in file_results])
+    analysis = cost_engine.analyze(
+        totals,
+        prompt,
+        [r["file_type"] for r in file_results],
+        output_tokens=output_tokens,
+    )
     summary = cost_engine.build_summary(
         prompt, [r["filename"] for r in file_results], totals, analysis
     )
@@ -194,6 +211,7 @@ def estimate(
         "alternatives": analysis.get("alternatives", []),
         "task_type": analysis["task_type"],
         "pricing_last_verified": analysis["pricing_last_verified"],
+        "output_tokens_requested": output_tokens,
     }
 
     session_id = None
@@ -235,6 +253,7 @@ def estimate(
         "alternatives": analysis.get("alternatives", []),
         "summary": summary,
         "pricing_last_verified": analysis["pricing_last_verified"],
+        "output_tokens_requested": output_tokens,
     }
 
 
@@ -294,6 +313,29 @@ def remove_session(session_id: UUID, user: dict = Depends(auth.get_current_user)
     if not database.soft_delete_session(str(session_id), str(user["id"])):
         raise HTTPException(status_code=404, detail="Session not found")
     return {"deleted": True, "soft": True}
+
+
+@app.post("/compress")
+def compress_endpoint(request: Request, body: CompressIn):
+    prompt = body.prompt.strip()
+    if not prompt:
+        raise HTTPException(status_code=400, detail="Enter a prompt to compress")
+
+    if body.mode == "aggressive":
+        user = auth.get_optional_user(request)
+        if user is None:
+            raise HTTPException(
+                status_code=401,
+                detail="Sign in to use Aggressive (AI) compression.",
+            )
+        return compress_aggressive(prompt, count_tokens_gpt, context_json=body.context_json)
+
+    return compress_prompt(
+        prompt,
+        count_tokens_gpt,
+        context_json=body.context_json,
+        mode=body.mode,
+    )
 
 
 @app.get("/admin/stats")

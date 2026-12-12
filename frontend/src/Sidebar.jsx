@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import Icon from "./Icon.jsx";
 
 function groupLabel(iso) {
   const d = new Date(iso);
@@ -27,12 +28,15 @@ function HistoryMenu({ session, onRename, onDelete, onPin, onClose }) {
   return (
     <div className="history-menu" ref={ref} onClick={(e) => e.stopPropagation()}>
       <button type="button" onClick={() => { onRename(session); onClose(); }}>
+        <Icon name="edit" size={18} />
         Rename
       </button>
       <button type="button" onClick={() => { onPin(session.id, !pinned); onClose(); }}>
+        <Icon name="keep" size={18} />
         {pinned ? "Unpin" : "Pin"}
       </button>
       <button type="button" className="danger" onClick={() => { onDelete(session.id); onClose(); }}>
+        <Icon name="delete" size={18} />
         Delete
       </button>
     </div>
@@ -43,6 +47,9 @@ export default function Sidebar({
   sessions,
   activeId,
   authenticated,
+  user,
+  isAdmin,
+  loginUrl,
   onNew,
   onSelect,
   onDelete,
@@ -57,6 +64,7 @@ export default function Sidebar({
   const [editTitle, setEditTitle] = useState("");
   const [menuId, setMenuId] = useState(null);
   const [search, setSearch] = useState("");
+  const searchRef = useRef(null);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -122,8 +130,8 @@ export default function Sidebar({
           />
         ) : (
           <span className="history-title">
-            {s.pinned_at && <span className="pin-icon" title="Pinned">📌</span>}
-            {s.title || "Untitled"}
+            {s.pinned_at && <Icon name="keep" size={16} className="pin-icon" title="Pinned" />}
+            <span>{s.title || "Untitled"}</span>
           </span>
         )}
         {authenticated && editingId !== s.id && (
@@ -138,7 +146,7 @@ export default function Sidebar({
                 setMenuId(menuId === s.id ? null : s.id);
               }}
             >
-              ⋮
+              <Icon name="more_horiz" size={20} />
             </button>
             {menuId === s.id && (
               <HistoryMenu
@@ -155,31 +163,51 @@ export default function Sidebar({
     );
   }
 
+  const initial = user && user.email ? user.email.trim().charAt(0).toUpperCase() : "?";
+
   return (
     <aside className={"sidebar" + (open ? " open" : "")}>
       <div className="brand-row">
         <div className="brand">
-          <span className="brand-mark">T</span>
-          <span className="brand-name">TokCost</span>
+          <img className="brand-logo" src="/logo.png" alt="" width="36" height="36" />
+          <span className="brand-name">TokenCost</span>
         </div>
         <button
           type="button"
-          className="sidebar-hide-btn"
+          className="icon-ghost"
           title="Hide sidebar"
           aria-label="Hide sidebar"
           onClick={onHideSidebar}
         >
-          ⟨
+          <Icon name="left_panel_close" />
         </button>
       </div>
 
-      <button type="button" className="new-btn" onClick={onNew}>
-        <span aria-hidden="true">+</span> New estimate
-      </button>
+      <nav className="side-nav" aria-label="Main">
+        <button type="button" className="nav-item primary" onClick={onNew}>
+          <Icon name="add" />
+          New calculation
+        </button>
+        {authenticated && (
+          <button
+            type="button"
+            className="nav-item"
+            onClick={() => searchRef.current && searchRef.current.focus()}
+          >
+            <Icon name="search" />
+            Search history
+          </button>
+        )}
+        <button type="button" className="nav-item" onClick={onOpenSettings}>
+          <Icon name="settings" />
+          Settings
+        </button>
+      </nav>
 
       {authenticated && (
         <div className="history-search-wrap">
           <input
+            ref={searchRef}
             type="search"
             className="history-search"
             placeholder="Search history…"
@@ -189,6 +217,8 @@ export default function Sidebar({
           />
         </div>
       )}
+
+      <div className="side-rule" />
 
       <div className="history">
         {!authenticated && (
@@ -217,8 +247,35 @@ export default function Sidebar({
       </div>
 
       <div className="sidebar-footer">
-        <button type="button" className="settings-foot-btn" onClick={onOpenSettings}>
-          ⚙ Settings
+        {authenticated ? (
+          <>
+            <span className="avatar" aria-hidden="true">{initial}</span>
+            <div className="foot-meta">
+              <div className="foot-name" title={user.email}>{user.email}</div>
+              <div className="foot-sub">{isAdmin ? "Admin" : "Signed in"}</div>
+            </div>
+          </>
+        ) : (
+          <>
+            <span className="avatar guest" aria-hidden="true">
+              <Icon name="login" size={18} />
+            </span>
+            <div className="foot-meta">
+              <div className="foot-name">Guest</div>
+              <div className="foot-sub">
+                <a href={loginUrl}>Sign in with Google</a>
+              </div>
+            </div>
+          </>
+        )}
+        <button
+          type="button"
+          className="icon-ghost"
+          title="Settings"
+          aria-label="Open settings"
+          onClick={onOpenSettings}
+        >
+          <Icon name="tune" />
         </button>
       </div>
     </aside>

@@ -1,5 +1,7 @@
 import { Link } from "react-router-dom";
 import ThemeToggle from "./ThemeToggle.jsx";
+import Icon from "./Icon.jsx";
+import ContextUsage from "./ContextUsage.jsx";
 import { DEFAULTS } from "./settingsStore.js";
 
 export default function SettingsPanel({
@@ -15,6 +17,8 @@ export default function SettingsPanel({
   onClearContext,
   switchAccountUrl,
   onSwitchAccount,
+  conversationContext,
+  draftPrompt,
 }) {
   if (!open) return null;
 
@@ -28,8 +32,8 @@ export default function SettingsPanel({
       <div className="settings-panel" role="dialog" aria-label="Settings">
         <div className="settings-head">
           <h2>Settings</h2>
-          <button type="button" className="ghost" onClick={onClose} aria-label="Close">
-            ×
+          <button type="button" className="icon-ghost" onClick={onClose} aria-label="Close settings">
+            <Icon name="close" />
           </button>
         </div>
 
@@ -129,6 +133,13 @@ export default function SettingsPanel({
             {DEFAULTS.contextCharBudget.toLocaleString()} chars. Context stays in this
             browser session only.
           </p>
+          <ContextUsage
+            messages={conversationContext}
+            draftText={draftPrompt}
+            enabled={settings.contextEnabled}
+            charBudget={settings.contextCharBudget}
+            maxMessages={settings.maxContextMessages}
+          />
           <button type="button" className="settings-btn" onClick={onClearContext}>
             Clear conversation context
           </button>

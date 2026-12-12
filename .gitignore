@@ -4,5 +4,17 @@ __pycache__/
 *.pyc
 .DS_Store
 venv/
+.venv/
 run-test.py
 dist/
+
+# Local artifacts (do not publish)
+tokencost_stage2.zip
+*.zip
+backend/results.csv
+frontend/test-results/
+playwright-report/
+.blob
+
+# Optional: uncomment to keep screenshots only on your machine
+# screenshots/

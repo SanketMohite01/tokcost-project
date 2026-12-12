@@ -1,5 +1,7 @@
-// Must match OAUTH_REDIRECT_URI host (Option B: 127.0.0.1 everywhere).
-const BASE = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
+// Local dev: 127.0.0.1 (OAuth cookies). Vercel production: /api proxy in vercel.json.
+const BASE =
+  import.meta.env.VITE_API_URL ||
+  (import.meta.env.DEV ? "http://127.0.0.1:8000" : "/api");
 
 const defaultFetch = { credentials: "include" };
 
@@ -9,7 +11,7 @@ async function request(path, options = {}) {
     res = await fetch(BASE + path, { ...defaultFetch, ...options });
   } catch (e) {
     throw new Error(
-      "Cannot reach the TokCost server. Check that the backend is running.",
+      "Cannot reach the TokenCost server. Check that the backend is running.",
     );
   }
   if (!res.ok) {
@@ -41,12 +43,27 @@ export function logout() {
   return request("/auth/logout", { method: "POST" });
 }
 
-export function estimate(prompt, files, contextMessages) {
+export function compress(prompt, mode, contextMessages) {
+  const body = { prompt, mode };
+  if (contextMessages && contextMessages.length > 0) {
+    body.context_json = JSON.stringify(contextMessages);
+  }
+  return request("/compress", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+export function estimate(prompt, files, contextMessages, outputTokens) {
   const form = new FormData();
   form.append("prompt", prompt);
   files.forEach((f) => form.append("files", f));
   if (contextMessages && contextMessages.length > 0) {
     form.append("context_json", JSON.stringify(contextMessages));
+  }
+  if (typeof outputTokens === "number" && !Number.isNaN(outputTokens)) {
+    form.append("output_tokens", String(outputTokens));
   }
   return request("/estimate", { method: "POST", body: form });
 }
@@ -98,7 +115,7 @@ export function adminSetRole(userId, role) {
   });
 }
 
-export function viewFromEstimate(data, prompt, files) {
+export function viewFromEstimate(data, prompt, files, extra = {}) {
   return {
     sessionId: data.session_id,
     saved: data.saved,
@@ -116,6 +133,9 @@ export function viewFromEstimate(data, prompt, files) {
     alternatives: data.alternatives || [],
     summary: data.summary,
     pricingLastVerified: data.pricing_last_verified,
+    taskType: data.task_type,
+    outputTokensRequested: data.output_tokens_requested ?? extra.outputTokensRequested ?? null,
+    outputChoice: extra.outputChoice || "auto",
   };
 }
 
@@ -131,6 +151,12 @@ export function viewFromSession(s) {
     context_messages_used: 0,
     retained_notes: [],
   };
+  let outputChoice = "auto";
+  const req = meta.output_tokens_requested;
+  if (req === 300) outputChoice = "short";
+  else if (req === 800) outputChoice = "medium";
+  else if (req === 1500) outputChoice = "long";
+
   return {
     sessionId: s.id,
     saved: true,
@@ -148,5 +174,8 @@ export function viewFromSession(s) {
     alternatives: meta.alternatives || [],
     summary: s.summary || "",
     pricingLastVerified: meta.pricing_last_verified || null,
+    taskType: meta.task_type,
+    outputTokensRequested: meta.output_tokens_requested ?? null,
+    outputChoice,
   };
 }

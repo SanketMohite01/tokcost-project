@@ -1,0 +1,20 @@
+Explain the difference between a list and a tuple in Python with two examples.
+Could you please summarize the main causes of the French Revolution in a short paragraph? Thanks a lot!
+I would like you to write a cover letter for a software engineer internship. I would like you to keep it brief. Please note that I have two years of Python experience.
+Can you please explain what a neural network is? Basically, I just want to understand it in simple terms, if possible.
+Write a short poem about monsoon rain in Mumbai.
+Please debug this function and tell me why it returns the wrong result:\n```python\ndef avg(nums):\n    return sum(nums) / len(nums) + 1\n```\nThank you so much!
+I was wondering if you could compare the advantages and disadvantages of SQL and NoSQL databases for a student project, and I would like you to give a step by step recommendation. In order to decide, I need to know the cost, due to the fact that my budget is small.
+What is the capital of Australia?
+Analyze the trade-off between microservices and monolithic architecture for a small team, and explain your reasoning step by step. Please include at least three points for each side and a final recommendation based on a team of four students who have limited time and a small budget for hosting.
+Actually, I really just need you to give me a brief overview of the key points of photosynthesis, and I would appreciate it if you could keep it under 100 words. Thanks!
+Explain the difference between machine learning and deep learning with three real-world examples.
+Write a Python program to manage student records using functions, lists, dictionaries, and file handling. Explain the code step by step.
+Create a professional business plan for a small coffee shop, including startup costs, target customers, marketing strategy, and estimated monthly revenue.
+Write a professional email to my manager requesting five days of leave due to a family function. Keep the tone polite and concise.
+Compare electric vehicles and petrol vehicles based on purchase price, maintenance, environmental impact, running costs, and long-term savings.
+Analyze a company's monthly sales data, identify the best-performing products, calculate growth rates, and suggest three ways to increase revenue.
+Create a beginner-friendly 90-day roadmap to become a full-stack web developer, including daily learning goals, projects, and useful resources.
+Create a 30-day Instagram marketing strategy for a new clothing brand, including post ideas, reels, captions, hashtags, and audience engagement.
+Plan a realistic weekly schedule for someone balancing college, programming practice, exercise, and personal projects. Include time for breaks and revision.
+Summarize a 20-page project report into an executive summary, key findings, important statistics, risks, and actionable recommendations.

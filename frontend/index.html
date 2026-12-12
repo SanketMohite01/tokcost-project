@@ -4,12 +4,24 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>TokCost</title>
-</head>
+    <title>TokenCost: token and cost calculator</title>
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <meta name="theme-color" content="#004369" />
+    <meta name="description" content="Compare token counts and estimated cost for ChatGPT, Claude, and Gemini before you send a prompt." />
+  </head>
 
 <body>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
 </body>
 
-</html>
+</html>=== frontend/vercel.json ===
+{
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://tokcost-api.onrender.com/:path*"
+    },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}

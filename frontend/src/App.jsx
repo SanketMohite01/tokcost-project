@@ -1,11 +1,17 @@
 import { useCallback, useEffect, useState } from "react";
 import Sidebar from "./Sidebar.jsx";
-import Composer from "./Composer.jsx";
+import Icon from "./Icon.jsx";
+import Hero from "./Hero.jsx";
+import Calculator from "./Calculator.jsx";
 import ResultView from "./ResultView.jsx";
 import SettingsPanel from "./SettingsPanel.jsx";
-import ContextUsage from "./ContextUsage.jsx";
 import { useAuth } from "./AuthContext.jsx";
 import { loadSettings, saveSettings } from "./settingsStore.js";
+import {
+  outputTokensForChoice,
+  loadTier,
+  saveTier,
+} from "./fileUtils.js";
 import {
   estimate,
   listSessions,
@@ -16,6 +22,16 @@ import {
   viewFromEstimate,
   viewFromSession,
 } from "./api.js";
+
+function ResultsSkeleton() {
+  return (
+    <div className="results-skeleton" aria-busy="true" aria-label="Loading results">
+      <div className="skel-card" />
+      <div className="skel-card" />
+      <div className="skel-card" />
+    </div>
+  );
+}
 
 export default function App() {
   const {
@@ -31,11 +47,16 @@ export default function App() {
   const [sessions, setSessions] = useState([]);
   const [activeId, setActiveId] = useState(null);
   const [view, setView] = useState(null);
-  const [pending, setPending] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [composerText, setComposerText] = useState("");
+  const [prompt, setPrompt] = useState("");
+  const [files, setFiles] = useState([]);
+  const [restoredFiles, setRestoredFiles] = useState([]);
+  const [outputChoice, setOutputChoice] = useState("auto");
+  const [tier, setTier] = useState(loadTier);
+  const [hint, setHint] = useState("");
+  const [calcProblem, setCalcProblem] = useState("");
   const [conversationContext, setConversationContext] = useState([]);
 
   const maxContextMessages = settings.maxContextMessages;
@@ -60,53 +81,74 @@ export default function App() {
     setSettings(saveSettings(partial));
   }
 
-  function newEstimate() {
+  function newCalculation() {
     setView(null);
-    setPending(null);
     setActiveId(null);
     setError("");
     setSidebarOpen(false);
+    setPrompt("");
+    setFiles([]);
+    setRestoredFiles([]);
+    setHint("");
+    setCalcProblem("");
     setConversationContext([]);
-    setComposerText("");
   }
 
-  async function submit(prompt, files) {
+  async function runCalculate() {
     setError("");
-    setView(null);
-    setActiveId(null);
-    setPending({ text: prompt, files: files.map((f) => f.name) });
     setLoading(true);
     try {
       const contextForApi = settings.contextEnabled
         ? conversationContext.slice(-maxContextMessages)
         : [];
-      const data = await estimate(prompt, files, contextForApi);
-      const nextView = viewFromEstimate(data, prompt, files);
+      const outputTokens = outputTokensForChoice(outputChoice);
+      const data = await estimate(prompt, files, contextForApi, outputTokens);
+      const nextView = viewFromEstimate(data, prompt, files, {
+        outputChoice,
+        outputTokensRequested: data.output_tokens_requested,
+      });
       setView(nextView);
       setActiveId(data.session_id);
-      setPending(null);
 
       setConversationContext((prev) => {
-        const next = [
+        const last = prev[prev.length - 1];
+        if (last && last.role === "user" && last.content === prompt) {
+          return [
+            ...prev.slice(0, -1),
+            last,
+            {
+              role: "assistant",
+              content: data.summary || data.reason || "Estimate complete.",
+            },
+          ].slice(-maxContextMessages);
+        }
+        return [
           ...prev,
           { role: "user", content: prompt },
           {
             role: "assistant",
             content: data.summary || data.reason || "Estimate complete.",
           },
-        ];
-        return next.slice(-maxContextMessages);
+        ].slice(-maxContextMessages);
       });
 
       if (user) refresh();
-      return true;
     } catch (e) {
       setError(e.message);
-      setPending(null);
-      return false;
     } finally {
       setLoading(false);
     }
+  }
+
+  function clearCalculator() {
+    setPrompt("");
+    setFiles([]);
+    setRestoredFiles([]);
+    setHint("");
+    setCalcProblem("");
+    setView(null);
+    setActiveId(null);
+    setError("");
   }
 
   async function openSession(id) {
@@ -115,11 +157,21 @@ export default function App() {
       return;
     }
     setError("");
-    setPending(null);
     try {
       const s = await getSession(id);
       setView(viewFromSession(s));
       setActiveId(id);
+      setPrompt(s.prompt_text === "(files only)" ? "" : s.prompt_text);
+      setFiles([]);
+      setRestoredFiles((s.files || []).map((f) => f.filename));
+      const meta = s.meta || {};
+      if (meta.output_tokens_requested) {
+        const match = [300, 800, 1500].includes(meta.output_tokens_requested);
+        if (meta.output_tokens_requested === 300) setOutputChoice("short");
+        else if (meta.output_tokens_requested === 800) setOutputChoice("medium");
+        else if (meta.output_tokens_requested === 1500) setOutputChoice("long");
+        else if (!match) setOutputChoice("auto");
+      }
       setConversationContext([
         {
           role: "user",
@@ -137,10 +189,7 @@ export default function App() {
     if (!window.confirm("Delete this estimate? It will be hidden from your history.")) return;
     try {
       await deleteSession(id);
-      if (id === activeId) {
-        setView(null);
-        setActiveId(null);
-      }
+      if (id === activeId) newCalculation();
       refresh();
     } catch (e) {
       setError(e.message);
@@ -168,12 +217,19 @@ export default function App() {
   }
 
   function handleUsePrompt(text) {
-    setComposerText(text);
-    const el = document.querySelector(".composer textarea");
-    if (el) el.focus();
+    setPrompt(text);
+  }
+
+  function handleTierChange(next) {
+    setTier(next);
+    saveTier(next);
   }
 
   const sidebarHidden = settings.sidebarHidden;
+  const showHero = !view && !loading;
+  const contextForApi = settings.contextEnabled
+    ? conversationContext.slice(-maxContextMessages)
+    : [];
 
   async function switchGoogleAccount() {
     await logout();
@@ -186,18 +242,25 @@ export default function App() {
   }
 
   function hideSidebar() {
-    updateSettings({ sidebarHidden: true });
     setSidebarOpen(false);
+    if (window.matchMedia("(max-width: 800px)").matches) return;
+    updateSettings({ sidebarHidden: true });
   }
 
   return (
     <div className={"app" + (sidebarHidden ? " sidebar-collapsed" : "")}>
+      <a className="skip-link" href="#main-content">
+        Skip to calculator
+      </a>
       {!sidebarHidden && (
         <Sidebar
           sessions={sessions}
           activeId={activeId}
           authenticated={!!user}
-          onNew={newEstimate}
+          user={user}
+          isAdmin={isAdmin}
+          loginUrl={loginUrl}
+          onNew={newCalculation}
           onSelect={openSession}
           onDelete={removeSession}
           onRename={onRenameSession}
@@ -225,86 +288,84 @@ export default function App() {
         onClearContext={() => setConversationContext([])}
         switchAccountUrl={switchAccountUrl}
         onSwitchAccount={switchGoogleAccount}
+        conversationContext={conversationContext}
+        draftPrompt={prompt}
       />
 
       <main className="main">
         <header className="topbar">
-          <button
-            className="menu-btn"
-            aria-label={sidebarHidden ? "Show sidebar" : "Open history"}
-            onClick={() => (sidebarHidden ? showSidebar() : setSidebarOpen(true))}
-          >
-            ☰
-          </button>
-          <span className="topbar-title">TokCost</span>
-          {sidebarHidden && (
-            <button type="button" className="ghost small" onClick={showSidebar}>
-              Show sidebar
+          <div className="topbar-left">
+            <button
+              type="button"
+              className={"icon-ghost menu-btn" + (sidebarHidden ? " show" : "")}
+              aria-label={sidebarHidden ? "Show sidebar" : "Open history"}
+              onClick={() => (sidebarHidden ? showSidebar() : setSidebarOpen(true))}
+            >
+              <Icon name={sidebarHidden ? "left_panel_open" : "menu"} />
             </button>
-          )}
+            <span className={"topbar-brand" + (sidebarHidden ? " show" : "")}>
+              <img className="brand-logo" src="/logo.png" alt="" width="30" height="30" />
+              TokenCost
+            </span>
+            <nav className="topnav" aria-label="Pages">
+              <span className="tab active" aria-current="page">
+                Calculator
+              </span>
+            </nav>
+          </div>
+          <span
+            className="privacy-badge"
+            title="TokenCost never sends your prompt to ChatGPT, Claude, or Gemini to get an answer."
+          >
+            <Icon name="shield_lock" size={18} />
+            <span>No Auto-Submit</span>
+          </span>
         </header>
 
-        <div className="scroll">
-          {!view && !pending && (
-            <div className="empty">
-              <h1>Know your tokens before you ask</h1>
-              <p className="muted">
-                Add a prompt and any files. TokCost compares token counts and
-                cost across ChatGPT, Claude, and Gemini.
-              </p>
-              {!user && (
-                <p className="muted small">
-                  Estimates work without signing in. Open <strong>Settings</strong> in the
-                  sidebar to sign in and manage context.
-                </p>
-              )}
+        <div className="scroll page-container" id="main-content" tabIndex={-1}>
+          {showHero && <Hero guest={!user} onSample={(p, h) => { setPrompt(p); setHint(h); }} fileCount={files.length} />}
+
+          {error && (
+            <div className="error-banner" role="alert">
+              <span>{error}</span>
+              <button type="button" className="icon-ghost" aria-label="Dismiss" onClick={() => setError("")}>
+                <Icon name="close" size={18} />
+              </button>
             </div>
           )}
 
-          {pending && (
-            <div className="thread">
-              <div className="user-bubble">
-                {pending.text.trim() && (
-                  <div className="user-text">{pending.text}</div>
-                )}
-                {pending.files.length > 0 && (
-                  <div className="chips">
-                    {pending.files.map((n, i) => (
-                      <span className="chip static" key={n + i}>
-                        {n}
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </div>
-              <div className="answer">
-                <p className="lead muted">
-                  Counting tokens across three platforms…
-                </p>
-              </div>
-            </div>
-          )}
-
-          {view && (
-            <ResultView view={view} onUsePrompt={handleUsePrompt} />
-          )}
-        </div>
-
-        <div className="bottom">
-          {error && <div className="error">{error}</div>}
-          <ContextUsage
-            messages={conversationContext}
-            draftText={composerText}
-            enabled={settings.contextEnabled}
-            charBudget={settings.contextCharBudget}
-            maxMessages={maxContextMessages}
-          />
-          <Composer
-            onSubmit={submit}
+          <Calculator
+            prompt={prompt}
+            onPromptChange={setPrompt}
+            files={files}
+            onFilesChange={setFiles}
+            restoredFiles={restoredFiles}
+            outputChoice={outputChoice}
+            onOutputChange={setOutputChoice}
+            tier={tier}
+            onTierChange={handleTierChange}
+            hint={hint}
+            onHintChange={setHint}
             loading={loading}
-            value={composerText}
-            onChange={setComposerText}
+            onCalculate={runCalculate}
+            onClear={clearCalculator}
+            problem={calcProblem}
+            onProblemChange={setCalcProblem}
           />
+
+          {loading && <ResultsSkeleton />}
+
+          {view && !loading && (
+            <ResultView
+              view={view}
+              tier={tier}
+              onUsePrompt={handleUsePrompt}
+              onNewCalculation={newCalculation}
+              signedIn={!!user}
+              loginUrl={loginUrl}
+              contextMessages={contextForApi}
+            />
+          )}
         </div>
       </main>
     </div>
