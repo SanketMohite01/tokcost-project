@@ -1,5 +1,5 @@
 {
-  "last_verified": null,
+  "last_verified": "13 Dec 2026",
   "note": "Prices are USD per 1 million tokens. Check each provider's pricing page, update the numbers below, then set last_verified to today's date. Free-plan limits are message/time based and change often; they are shown as reference text only. Model names are labels for comparison — verify against each provider.",
   "platforms": {
     "chatgpt": {
@@ -19,10 +19,10 @@
     },
     "claude": {
       "name": "Claude",
-      "model": "Claude 3.7 Sonnet",
+      "model": "Claude Sonnet 5.5",
       "tokenizer": "Anthropic tokenizer (approx.)",
-      "input_per_million": 3.0,
-      "output_per_million": 15.0,
+      "input_per_million": 2.0,
+      "output_per_million": 10.0,
       "approximate_tokens": true,
       "free_tier": "The free plan has a limited number of messages per time window. The limit resets periodically.",
       "paid_tier": "Pro and Max plans raise the message limits.",
@@ -36,8 +36,8 @@
       "name": "Gemini",
       "model": "gemini-3.5-flash-lite",
       "tokenizer": "Gemini countTokens API",
-      "input_per_million": 1.25,
-      "output_per_million": 10.0,
+      "input_per_million": 0.3,
+      "output_per_million": 2.5,
       "approximate_tokens": false,
       "free_tier": "The free plan has daily usage limits that vary by model.",
       "paid_tier": "Google AI Pro raises the limits.",
