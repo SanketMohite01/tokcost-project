@@ -1,7 +1,9 @@
-// Local dev: 127.0.0.1 (OAuth cookies). Vercel production: /api proxy in vercel.json.
+// Local dev: 127.0.0.1 (OAuth cookies).
+// Production: set VITE_API_URL to your Render API (e.g. https://tokcost-api.onrender.com).
+// Do not rely on vercel.json /api proxy for Google sign-in — session cookies will not stick.
 const BASE =
   import.meta.env.VITE_API_URL ||
-  (import.meta.env.DEV ? "http://127.0.0.1:8000" : "/api");
+  (import.meta.env.DEV ? "http://127.0.0.1:8000" : "");
 
 const defaultFetch = { credentials: "include" };
 

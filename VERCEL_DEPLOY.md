@@ -1,25 +1,86 @@
-# Deploying TokenCost on Vercel
+# Deploying TokenCost on Vercel + Render
 
-## Why you might still see the old UI
+## OAuth error on `/api/auth/google/callback`
 
-1. **GitHub does not have your latest code** — Vercel builds from the connected Git repo, not your PC. Push the branch that contains `frontend/src/Hero.jsx` and `Calculator.jsx` (no `Composer.jsx` in `frontend/src`).
-2. **Wrong Root Directory** — In Vercel → Project → Settings → General, set **Root Directory** to `frontend` (not `frontend/frontend`). The nested `frontend/frontend/` folder is an old copy; do not deploy it.
-3. **Stale build cache** — Redeploy with “Clear cache and redeploy”.
-4. **API URL** — Production builds call `/api/*`, which `vercel.json` proxies to Render. You do not need `VITE_API_URL` unless you bypass the proxy.
+If you see **“OAuth session expired or host mismatch”** and **no `session` cookie** under Application → Cookies on `tokcost-project.vercel.app`, the cause is **not** a wrong Google URI. Vercel’s **external rewrite** (`/api` → Render) does not keep the OAuth **session cookie** on your Vercel hostname.
 
-## Recommended settings
+**Fix:** call the API on **Render directly** from the browser and use **cross-site session cookies** on the API.
+
+---
+
+## 1. Render (backend) environment
+
+| Variable | Value |
+|----------|--------|
+| `FRONTEND_URL` | `https://tokcost-project.vercel.app` (no trailing slash needed) |
+| `OAUTH_REDIRECT_URI` | `https://tokcost-api.onrender.com/auth/google/callback` |
+| `SESSION_CROSS_SITE` | `true` |
+| `SECRET_KEY` | Long random string; do not change while testing OAuth |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | From Google Cloud |
+| `DATABASE_URL` | Your Neon Postgres URL |
+
+Then **Manual Deploy** the API.
+
+---
+
+## 2. Google Cloud Console → OAuth client
+
+**Authorized JavaScript origins**
+
+- `https://tokcost-project.vercel.app`
+
+**Authorized redirect URIs**
+
+- `https://tokcost-api.onrender.com/auth/google/callback`
+
+You can remove the old `...vercel.app/api/auth/google/callback` URI unless you still use the `/api` proxy for OAuth (not recommended).
+
+Click **Save** and wait a few minutes.
+
+---
+
+## 3. Vercel (frontend) environment
+
+Project → Settings → Environment Variables:
+
+| Variable | Value |
+|----------|--------|
+| `VITE_API_URL` | `https://tokcost-api.onrender.com` |
+
+Redeploy the frontend (**Clear build cache**).
+
+---
+
+## 4. Test
+
+1. Incognito → `https://tokcost-project.vercel.app`
+2. Sign in with Google
+3. After login, DevTools → Application → Cookies → **`https://tokcost-api.onrender.com`** should show a `session` cookie (not on vercel.app — that is expected).
+
+---
+
+## UI deploy checklist
 
 | Setting | Value |
 |--------|--------|
 | Root Directory | `frontend` |
 | Build Command | `npm run build` |
 | Output Directory | `dist` |
-| Install Command | `npm install` |
 
-If the repo root is the Vercel project (monorepo style), use Root Directory `.` and keep the root `vercel.json` that points builds at `frontend` — simplest is still **Root Directory = `frontend`** and `frontend/vercel.json` only.
+Push GitHub before expecting Vercel to update.
 
-## After deploy
+---
 
-Open the site → you should see the headline **“Know your token cost before you hit send.”** and the calculator card (not a bottom chat bar).
+## Local dev (unchanged)
 
-OAuth on Vercel still requires matching Google redirect URLs for your `*.vercel.app` host and backend `FRONTEND_URL` on Render.
+- Frontend: `http://127.0.0.1:5173`
+- API: `http://127.0.0.1:8000`
+- Do **not** set `SESSION_CROSS_SITE` locally (defaults to `lax`)
+- `OAUTH_REDIRECT_URI=http://127.0.0.1:8000/auth/google/callback` in local `.env`
+- Add that redirect URI in Google Console for local testing
+
+---
+
+## `frontend/vercel.json` rewrites
+
+The `/api` → Render rewrite is optional for static hosting SPA fallback. **OAuth and authenticated API calls should use `VITE_API_URL`**, not `/api`.

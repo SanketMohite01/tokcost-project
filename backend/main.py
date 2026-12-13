@@ -26,13 +26,25 @@ MIN_OUTPUT_TOKENS = 50
 MAX_OUTPUT_TOKENS = 8000
 SECRET_KEY = os.getenv("SECRET_KEY", "change-me-in-production")
 
+# When the UI is on Vercel and the API is on Render, the browser must send the
+# session cookie cross-site (OAuth + credentials: include). Vercel's /api proxy
+# does not reliably store that cookie — use VITE_API_URL to Render directly instead.
+def _env_truthy(name: str) -> bool:
+    return os.getenv(name, "").strip().lower() in ("1", "true", "yes", "on")
+
+
+_session_cross_site = _env_truthy("SESSION_CROSS_SITE")
+_session_https_only = _session_cross_site or _env_truthy("SESSION_HTTPS_ONLY")
+if os.getenv("FRONTEND_URL", "").strip().lower().startswith("https://"):
+    _session_https_only = True
+
 app = FastAPI(title="TokCost API", version="0.3.0")
 
 app.add_middleware(
     SessionMiddleware,
     secret_key=SECRET_KEY,
-    same_site="lax",
-    https_only=False,
+    same_site="none" if _session_cross_site else "lax",
+    https_only=_session_https_only,
 )
 
 _origins = [
