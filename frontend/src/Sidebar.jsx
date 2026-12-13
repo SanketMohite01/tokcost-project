@@ -198,10 +198,6 @@ export default function Sidebar({
             Search history
           </button>
         )}
-        <button type="button" className="nav-item" onClick={onOpenSettings}>
-          <Icon name="settings" />
-          Settings
-        </button>
       </nav>
 
       {authenticated && (
@@ -247,35 +243,35 @@ export default function Sidebar({
       </div>
 
       <div className="sidebar-footer">
-        {authenticated ? (
-          <>
-            <span className="avatar" aria-hidden="true">{initial}</span>
-            <div className="foot-meta">
-              <div className="foot-name" title={user.email}>{user.email}</div>
-              <div className="foot-sub">{isAdmin ? "Admin" : "Signed in"}</div>
-            </div>
-          </>
-        ) : (
-          <>
-            <span className="avatar guest" aria-hidden="true">
-              <Icon name="login" size={18} />
-            </span>
-            <div className="foot-meta">
-              <div className="foot-name">Guest</div>
-              <div className="foot-sub">
-                <a href={loginUrl}>Sign in with Google</a>
-              </div>
-            </div>
-          </>
-        )}
         <button
           type="button"
-          className="icon-ghost"
-          title="Settings"
-          aria-label="Open settings"
+          className="sidebar-account"
           onClick={onOpenSettings}
+          aria-label="Account and settings"
         >
-          <Icon name="tune" />
+          {authenticated ? (
+            <>
+              <span className="avatar" aria-hidden="true">
+                {initial}
+              </span>
+              <div className="foot-meta">
+                <div className="foot-name" title={user.email}>
+                  {user.email}
+                </div>
+                <div className="foot-sub">{isAdmin ? "Admin" : "Account & theme"}</div>
+              </div>
+            </>
+          ) : (
+            <>
+              <span className="avatar guest" aria-hidden="true">
+                <Icon name="login" size={18} />
+              </span>
+              <div className="foot-meta">
+                <div className="foot-name">Guest</div>
+                <div className="foot-sub">Sign in · Settings</div>
+              </div>
+            </>
+          )}
         </button>
       </div>
     </aside>

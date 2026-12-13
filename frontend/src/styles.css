@@ -429,6 +429,24 @@ a {
   align-items: center;
   gap: 10px;
 }
+.sidebar-account {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px;
+  margin: 0;
+  border: none;
+  border-radius: var(--r-md);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.sidebar-account:hover {
+  background: var(--surface-container);
+}
 .avatar {
   width: 36px;
   height: 36px;
@@ -548,6 +566,12 @@ a {
 }
 .topbar-brand.show {
   display: flex;
+}
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
 }
 .privacy-badge {
   display: inline-flex;

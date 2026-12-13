@@ -5,6 +5,7 @@ import Hero from "./Hero.jsx";
 import Calculator from "./Calculator.jsx";
 import ResultView from "./ResultView.jsx";
 import SettingsPanel from "./SettingsPanel.jsx";
+import ThemeToggle from "./ThemeToggle.jsx";
 import { useAuth } from "./AuthContext.jsx";
 import { loadSettings, saveSettings } from "./settingsStore.js";
 import {
@@ -314,23 +315,23 @@ export default function App() {
                 Calculator
               </a>
               <a className="tab" href="#comparison">
-                Compare Models
+                Compare
               </a>
               <a className="tab" href="#limits">
-                Usage Limits
+                Limits
               </a>
-              <button type="button" className="tab ghost-tab" onClick={() => setSettingsOpen(true)}>
-                Settings
-              </button>
             </nav>
           </div>
-          <span
-            className="privacy-badge"
-            title="TokenCost never sends your prompt to ChatGPT, Claude, or Gemini to get an answer."
-          >
-            <Icon name="shield_lock" size={18} />
-            <span>No Auto-Submit</span>
-          </span>
+          <div className="topbar-right">
+            <ThemeToggle />
+            <span
+              className="privacy-badge"
+              title="TokenCost never sends your prompt to ChatGPT, Claude, or Gemini to get an answer."
+            >
+              <Icon name="shield_lock" size={18} />
+              <span>No Auto-Submit</span>
+            </span>
+          </div>
         </header>
 
         <div className="scroll page-container" id="main-content" tabIndex={-1}>
