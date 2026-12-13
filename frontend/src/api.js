@@ -1,9 +1,10 @@
 // Local dev: 127.0.0.1 (OAuth cookies).
-// Production: set VITE_API_URL to your Render API (e.g. https://tokcost-api.onrender.com).
-// Do not rely on vercel.json /api proxy for Google sign-in — session cookies will not stick.
+// Production: set VITE_API_URL on Vercel to your Render API URL.
+// OAuth must hit Render directly (not vercel.app/api proxy).
+const PROD_API_DEFAULT = "https://tokcost-api.onrender.com";
 const BASE =
   import.meta.env.VITE_API_URL ||
-  (import.meta.env.DEV ? "http://127.0.0.1:8000" : "");
+  (import.meta.env.DEV ? "http://127.0.0.1:8000" : PROD_API_DEFAULT);
 
 const defaultFetch = { credentials: "include" };
 
