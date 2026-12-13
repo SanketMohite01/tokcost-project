@@ -39,9 +39,12 @@ export default function PlatformCard({
           <div>
             <span className="pname">{p.name}</span>
             <div className="pmodel muted small">{p.model}</div>
+            {p.tokenizer && (
+              <div className="ptokenizer muted small">{p.tokenizer}</div>
+            )}
           </div>
         </div>
-        {best && <span className="badge">Recommended</span>}
+        {best && <span className="badge">Best value</span>}
         {p.fits_context === false && <span className="badge danger">Too long</span>}
       </div>
 
@@ -62,6 +65,19 @@ export default function PlatformCard({
             )}
           </div>
           {!free && <div className="small muted pcard-metric-label">estimated API cost</div>}
+          <div className="pcard-metrics mono">
+            <div>
+              <span className="metric-label">In</span> {fmt(p.input_tokens)}
+              {p.approximate_tokens ? " ≈" : ""}
+            </div>
+            <div>
+              <span className="metric-label">Out</span> ~{fmt(p.est_output_tokens)}
+            </div>
+            <div>
+              <span className="metric-label">Total</span>{" "}
+              {fmt((p.input_tokens || 0) + (p.est_output_tokens || 0))}
+            </div>
+          </div>
           {p.context_window && (
             <>
               <ContextBar percent={p.context_used_percent} fits={p.fits_context} />
@@ -70,10 +86,6 @@ export default function PlatformCard({
               </div>
             </>
           )}
-          <div className="small muted">
-            {fmt(p.input_tokens)} input
-            {p.approximate_tokens ? " (approx.)" : ""} · ~{fmt(p.est_output_tokens)} output
-          </div>
         </>
       )}
 

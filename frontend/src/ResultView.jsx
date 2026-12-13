@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { stripCostText } from "./fileUtils.js";
 import Icon from "./Icon.jsx";
 import PlatformCard from "./PlatformCard.jsx";
@@ -6,6 +7,25 @@ import RecommendationBanner from "./RecommendationBanner.jsx";
 
 const fmt = (n) =>
   n === null || n === undefined ? "n/a" : Number(n).toLocaleString();
+
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch (e) {
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      return ok;
+    } catch (e2) {
+      return false;
+    }
+  }
+}
 
 function Stat({ label, value }) {
   return (
@@ -19,9 +39,9 @@ function Stat({ label, value }) {
 function LimitsTable({ platforms }) {
   if (!platforms.length) return null;
   return (
-    <div className="panel">
-      <div className="panel-title">Plans and limits</div>
-      <div className="table-wrap">
+    <div className="panel limits-panel" id="limits">
+      <div className="panel-title">Usage limits reference</div>
+      <div className="table-wrap limits-desktop">
         <table>
           <thead>
             <tr>
@@ -34,8 +54,13 @@ function LimitsTable({ platforms }) {
           <tbody>
             {platforms.map((p) => (
               <tr key={p.platform}>
-                <td>{p.name}</td>
-                <td>{p.context_window ? Number(p.context_window).toLocaleString() : "n/a"}</td>
+                <td>
+                  {p.name}
+                  <div className="small muted">{p.model}</div>
+                </td>
+                <td className="mono">
+                  {p.context_window ? Number(p.context_window).toLocaleString() : "n/a"}
+                </td>
                 <td className="text-cell">{p.free_limit || p.free_tier}</td>
                 <td className="text-cell">
                   <a
@@ -51,6 +76,35 @@ function LimitsTable({ platforms }) {
             ))}
           </tbody>
         </table>
+      </div>
+      <div className="limits-mobile">
+        {platforms.map((p) => (
+          <article key={p.platform} className="limit-card">
+            <h4>
+              {p.name} <span className="muted small">{p.model}</span>
+            </h4>
+            <dl>
+              <div>
+                <dt>Context</dt>
+                <dd className="mono">
+                  {p.context_window ? Number(p.context_window).toLocaleString() : "n/a"}
+                </dd>
+              </div>
+              <div>
+                <dt>Free</dt>
+                <dd>{p.free_limit || p.free_tier}</dd>
+              </div>
+              <div>
+                <dt>Paid</dt>
+                <dd>
+                  <a className="inline-link" href={p.pricing_url || p.url} target="_blank" rel="noopener noreferrer">
+                    {p.paid_price || p.paid_tier}
+                  </a>
+                </dd>
+              </div>
+            </dl>
+          </article>
+        ))}
       </div>
       <p className="small muted">
         Free limits change with demand and are not published as token numbers.
@@ -98,9 +152,36 @@ export default function ResultView({
   const summary = free ? stripCostText(view.summary) : view.summary;
   const planChip = free ? "Free plan" : "Paid API";
   const bannerReason = free ? stripCostText(view.reason) : view.reason;
+  const [copied, setCopied] = useState(false);
+
+  const sessionLine = (() => {
+    const recName = recRow ? `${recRow.name} (${recRow.model})` : "n/a";
+    const files = (view.files || []).map((f) => f.filename).join(", ") || "none";
+    const tok = recRow
+      ? `${fmt(recRow.input_tokens)} in · ~${fmt(recRow.est_output_tokens)} out`
+      : "";
+    return [
+      `TokenCost session`,
+      `Prompt: ${(view.userMessage.text || "").slice(0, 120)}`,
+      `Files: ${files}`,
+      `Best fit: ${recName}`,
+      tok,
+      free ? "View: Free plan (costs hidden)" : `Est. cost: ${recRow ? "$" + Number(recRow.est_cost_usd).toFixed(4) : "n/a"}`,
+      summary,
+    ]
+      .filter(Boolean)
+      .join("\n");
+  })();
+
+  async function onCopySummary() {
+    if (await copyText(sessionLine)) {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1600);
+    }
+  }
 
   return (
-    <section className="results-section" aria-label="Estimate results">
+    <section className="results-section" id="comparison" aria-label="Estimate results">
       <div className="results-header">
         <div className="results-chips">
           <span className="result-chip">Showing: {planChip}</span>
@@ -184,10 +265,19 @@ export default function ResultView({
 
       <LimitsTable platforms={view.platforms} />
 
-      <details className="panel summary-panel">
-        <summary className="panel-title">Summary</summary>
-        <div className="panel-body">{summary}</div>
-      </details>
+      <div className="session-summary-bar panel">
+        <div className="session-summary-copy">
+          <Icon name="description" size={20} />
+          <div>
+            <div className="panel-title">Session summary</div>
+            <p className="small muted session-summary-text">{summary}</p>
+          </div>
+        </div>
+        <button type="button" className="btn-primary" onClick={onCopySummary}>
+          <Icon name="content_copy" size={16} />
+          {copied ? "Copied" : "Copy summary"}
+        </button>
+      </div>
 
       <p className="small muted">
         {view.pricingLastVerified

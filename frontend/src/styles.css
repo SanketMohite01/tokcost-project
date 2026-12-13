@@ -1725,3 +1725,153 @@ td.text-cell {
     min-height: 44px;
   }
 }
+
+/* ---------- Stitch polish: logos, metrics, mic, limits, summary ---------- */
+.provider-icon {
+  flex-shrink: 0;
+  display: block;
+}
+.ptokenizer {
+  font-size: 11.5px;
+  margin-top: 2px;
+}
+.pcard-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin: 8px 0 4px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.pcard-metrics .metric-label {
+  display: block;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--on-surface-variant);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.mic-strip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0 4px;
+  padding: 10px 14px;
+  border-radius: var(--r-md);
+  background: var(--warning-container);
+  color: var(--on-warning-container);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.mic-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--error);
+  animation: mic-pulse 1s ease-in-out infinite;
+}
+@keyframes mic-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.85);
+  }
+}
+.hero-stat-num {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  color: var(--primary);
+  margin-right: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.session-summary-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 16px 18px;
+}
+.session-summary-copy {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  min-width: 0;
+  flex: 1;
+}
+.session-summary-text {
+  margin: 4px 0 0;
+  text-wrap: pretty;
+}
+.limits-mobile {
+  display: none;
+}
+.limit-card {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--outline-variant);
+}
+.limit-card:last-child {
+  border-bottom: none;
+}
+.limit-card h4 {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-size: 16px;
+}
+.limit-card dl {
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+.limit-card dt {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--on-surface-variant);
+}
+.limit-card dd {
+  margin: 2px 0 0;
+  font-size: 13.5px;
+}
+.topnav .tab {
+  text-decoration: none;
+  color: var(--on-surface-variant);
+  background: transparent;
+  border: none;
+  font: inherit;
+  font-weight: 600;
+  font-size: 14px;
+  padding: 6px 10px;
+  border-radius: var(--r-full);
+  cursor: pointer;
+}
+.topnav .tab:hover {
+  color: var(--primary);
+}
+.ghost-tab {
+  font-family: inherit;
+}
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.theme-seg {
+  flex-shrink: 0;
+}
+@media (max-width: 800px) {
+  .limits-desktop {
+    display: none;
+  }
+  .limits-mobile {
+    display: block;
+  }
+  .pcard-metrics {
+    grid-template-columns: 1fr;
+  }
+}

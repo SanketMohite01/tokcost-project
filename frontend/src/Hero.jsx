@@ -2,30 +2,32 @@ import Icon from "./Icon.jsx";
 
 const SAMPLES = [
   {
-    label: "Summarize a PDF",
-    prompt: "Summarize the key points from the attached document in bullet form.",
-    hint: "Attach a PDF to get real token counts for it.",
+    label: "PDF + Python Review",
+    prompt:
+      "Review the attached PDF and Python file. Identify risks, edge cases, and suggest concrete improvements.",
+    hint: "Attach a PDF and a .py file to get real token counts for both.",
   },
   {
-    label: "Review Python code",
-    prompt: "Review this Python code for bugs, edge cases, and suggest improvements.",
-    hint: "Attach a .py file to count tokens for the full source.",
+    label: "DOCX Literature Edit",
+    prompt:
+      "Edit this literature review for clarity and structure. Keep every citation and number unchanged.",
+    hint: "Attach a .docx file to count tokens for the full document.",
   },
   {
-    label: "Describe an image",
+    label: "Image + Prompt",
     prompt: "Describe what is in this image and list any text you can read.",
     hint: "Attach an image (PNG, JPG, WebP, or GIF) for platform-specific image tokens.",
   },
 ];
 
-export default function Hero({ guest, onSample, fileCount }) {
+export default function Hero({ guest, onSample }) {
   return (
-    <section className="hero">
+    <section className="hero" id="hero">
       <div className="hero-copy">
         <h1>Know your token cost before you hit send.</h1>
         <p className="muted">
-          Compare ChatGPT, Claude, and Gemini on the same prompt and files. TokenCost
-          never submits your prompt to those providers for you.
+          Compute exact input, output, and file tokens across ChatGPT, Claude, and Gemini—so you
+          never waste free-tier limits or overpay. TokenCost never submits your prompt for you.
         </p>
         {guest && (
           <p className="small muted">No account needed. Sign in only to save your history.</p>
@@ -47,12 +49,12 @@ export default function Hero({ guest, onSample, fileCount }) {
         </div>
         <ul className="hero-stats">
           <li>
-            <Icon name="compare_arrows" size={18} />
-            3 platforms compared
+            <span className="hero-stat-num">3</span>
+            platforms compared
           </li>
           <li>
-            <Icon name="description" size={18} />
-            4 file types supported (PDF, DOCX, code, images)
+            <span className="hero-stat-num">4</span>
+            file types (PDF, DOCX, code, images)
           </li>
           <li>
             <Icon name="shield_lock" size={18} />

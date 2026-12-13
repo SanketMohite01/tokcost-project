@@ -5,6 +5,9 @@ const DEFAULTS = {
   maxContextMessages: 8,
   contextCharBudget: 4000,
   sidebarHidden: false,
+  currency: "USD",
+  tokenizerPrecision: "exact",
+  blockAutoSubmit: true,
 };
 
 export function loadSettings() {

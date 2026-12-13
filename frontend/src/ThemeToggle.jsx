@@ -9,9 +9,16 @@ function systemTheme() {
 
 export function initTheme() {
   const saved = localStorage.getItem(STORAGE_KEY);
-  const theme = saved === "light" || saved === "dark" ? saved : systemTheme();
+  // Light-first design system: default to light unless the user chose otherwise.
+  const theme = saved === "light" || saved === "dark" ? saved : "light";
   document.documentElement.setAttribute("data-theme", theme);
   return saved;
+}
+
+export function setThemeMode(next) {
+  localStorage.setItem(STORAGE_KEY, next);
+  document.documentElement.setAttribute("data-theme", next);
+  window.dispatchEvent(new CustomEvent("tokcost-theme", { detail: next }));
 }
 
 export default function ThemeToggle() {
@@ -20,16 +27,11 @@ export default function ThemeToggle() {
   });
 
   useEffect(() => {
-    const mq = window.matchMedia("(prefers-color-scheme: dark)");
-    function onChange() {
-      if (!localStorage.getItem(STORAGE_KEY)) {
-        const next = mq.matches ? "dark" : "light";
-        document.documentElement.setAttribute("data-theme", next);
-        setTheme(next);
-      }
+    function onTheme(e) {
+      if (e.detail === "light" || e.detail === "dark") setTheme(e.detail);
     }
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
+    window.addEventListener("tokcost-theme", onTheme);
+    return () => window.removeEventListener("tokcost-theme", onTheme);
   }, []);
 
   function toggle() {

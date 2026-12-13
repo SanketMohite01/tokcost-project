@@ -94,7 +94,8 @@ export default function App() {
     setConversationContext([]);
   }
 
-  async function runCalculate() {
+  async function runCalculate(promptOverride) {
+    const promptText = typeof promptOverride === "string" ? promptOverride : prompt;
     setError("");
     setLoading(true);
     try {
@@ -102,8 +103,8 @@ export default function App() {
         ? conversationContext.slice(-maxContextMessages)
         : [];
       const outputTokens = outputTokensForChoice(outputChoice);
-      const data = await estimate(prompt, files, contextForApi, outputTokens);
-      const nextView = viewFromEstimate(data, prompt, files, {
+      const data = await estimate(promptText, files, contextForApi, outputTokens);
+      const nextView = viewFromEstimate(data, promptText, files, {
         outputChoice,
         outputTokensRequested: data.output_tokens_requested,
       });
@@ -112,7 +113,7 @@ export default function App() {
 
       setConversationContext((prev) => {
         const last = prev[prev.length - 1];
-        if (last && last.role === "user" && last.content === prompt) {
+        if (last && last.role === "user" && last.content === promptText) {
           return [
             ...prev.slice(0, -1),
             last,
@@ -124,7 +125,7 @@ export default function App() {
         }
         return [
           ...prev,
-          { role: "user", content: prompt },
+          { role: "user", content: promptText },
           {
             role: "assistant",
             content: data.summary || data.reason || "Estimate complete.",
@@ -216,8 +217,9 @@ export default function App() {
     }
   }
 
-  function handleUsePrompt(text) {
+  function handleUsePrompt(text, { recalculate = false } = {}) {
     setPrompt(text);
+    if (recalculate) runCalculate(text);
   }
 
   function handleTierChange(next) {
@@ -308,9 +310,18 @@ export default function App() {
               TokenCost
             </span>
             <nav className="topnav" aria-label="Pages">
-              <span className="tab active" aria-current="page">
+              <a className="tab" href="#calculator">
                 Calculator
-              </span>
+              </a>
+              <a className="tab" href="#comparison">
+                Compare Models
+              </a>
+              <a className="tab" href="#limits">
+                Usage Limits
+              </a>
+              <button type="button" className="tab ghost-tab" onClick={() => setSettingsOpen(true)}>
+                Settings
+              </button>
             </nav>
           </div>
           <span
@@ -323,7 +334,15 @@ export default function App() {
         </header>
 
         <div className="scroll page-container" id="main-content" tabIndex={-1}>
-          {showHero && <Hero guest={!user} onSample={(p, h) => { setPrompt(p); setHint(h); }} fileCount={files.length} />}
+          {showHero && (
+            <Hero
+              guest={!user}
+              onSample={(p, h) => {
+                setPrompt(p);
+                setHint(h);
+              }}
+            />
+          )}
 
           {error && (
             <div className="error-banner" role="alert">
@@ -334,24 +353,26 @@ export default function App() {
             </div>
           )}
 
-          <Calculator
-            prompt={prompt}
-            onPromptChange={setPrompt}
-            files={files}
-            onFilesChange={setFiles}
-            restoredFiles={restoredFiles}
-            outputChoice={outputChoice}
-            onOutputChange={setOutputChoice}
-            tier={tier}
-            onTierChange={handleTierChange}
-            hint={hint}
-            onHintChange={setHint}
-            loading={loading}
-            onCalculate={runCalculate}
-            onClear={clearCalculator}
-            problem={calcProblem}
-            onProblemChange={setCalcProblem}
-          />
+          <div id="calculator">
+            <Calculator
+              prompt={prompt}
+              onPromptChange={setPrompt}
+              files={files}
+              onFilesChange={setFiles}
+              restoredFiles={restoredFiles}
+              outputChoice={outputChoice}
+              onOutputChange={setOutputChoice}
+              tier={tier}
+              onTierChange={handleTierChange}
+              hint={hint}
+              onHintChange={setHint}
+              loading={loading}
+              onCalculate={runCalculate}
+              onClear={clearCalculator}
+              problem={calcProblem}
+              onProblemChange={setCalcProblem}
+            />
+          </div>
 
           {loading && <ResultsSkeleton />}
 

@@ -1,10 +1,11 @@
 {
   "last_verified": null,
-  "note": "Prices are USD per 1 million tokens. Check each provider's pricing page, update the numbers below, then set last_verified to today's date. Free-plan limits are message/time based and change often; they are shown as reference text only.",
+  "note": "Prices are USD per 1 million tokens. Check each provider's pricing page, update the numbers below, then set last_verified to today's date. Free-plan limits are message/time based and change often; they are shown as reference text only. Model names are labels for comparison — verify against each provider.",
   "platforms": {
     "chatgpt": {
       "name": "ChatGPT",
       "model": "GPT-4o",
+      "tokenizer": "tiktoken (o200k)",
       "input_per_million": 2.5,
       "output_per_million": 10.0,
       "approximate_tokens": false,
@@ -18,7 +19,8 @@
     },
     "claude": {
       "name": "Claude",
-      "model": "Claude Sonnet",
+      "model": "Claude 3.7 Sonnet",
+      "tokenizer": "Anthropic tokenizer (approx.)",
       "input_per_million": 3.0,
       "output_per_million": 15.0,
       "approximate_tokens": true,
@@ -32,9 +34,10 @@
     },
     "gemini": {
       "name": "Gemini",
-      "model": "Gemini Flash",
-      "input_per_million": 0.3,
-      "output_per_million": 2.5,
+      "model": "Gemini 2.5 Pro",
+      "tokenizer": "Gemini countTokens API",
+      "input_per_million": 1.25,
+      "output_per_million": 10.0,
       "approximate_tokens": false,
       "free_tier": "The free plan has daily usage limits that vary by model.",
       "paid_tier": "Google AI Pro raises the limits.",
@@ -42,7 +45,7 @@
       "context_window": 1000000,
       "free_limit": "Daily limits that vary by model; Flash allows the most use.",
       "paid_price": "Google AI Pro from $19.99/month",
-      "pricing_url": "https://gemini.google/subscriptions/"
+      "pricing_url": "https://ai.google.dev/pricing"
     }
   }
 }

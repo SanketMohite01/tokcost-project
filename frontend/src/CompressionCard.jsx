@@ -76,12 +76,12 @@ export default function CompressionCard({
 
   function apply() {
     if (!comp.compressed) return;
-    onUsePrompt(comp.compressed);
+    onUsePrompt(comp.compressed, { recalculate: true });
     setApplied(true);
   }
 
   function restore() {
-    onUsePrompt(originalPrompt);
+    onUsePrompt(originalPrompt, { recalculate: true });
     setApplied(false);
   }
 

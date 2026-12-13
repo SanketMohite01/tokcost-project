@@ -136,6 +136,7 @@ def analyze(totals, prompt, file_types, output_tokens=None):
             "platform": key,
             "name": info["name"],
             "model": info["model"],
+            "tokenizer": info.get("tokenizer"),
             "approximate_tokens": info["approximate_tokens"],
             "free_tier": info["free_tier"],
             "paid_tier": info["paid_tier"],

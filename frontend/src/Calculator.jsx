@@ -202,7 +202,7 @@ export default function Calculator({
               className={tier === "paid" ? "active" : ""}
               onClick={() => onTierChange("paid")}
             >
-              Paid API
+              Paid API / Pro
             </button>
             <button
               type="button"
@@ -211,13 +211,20 @@ export default function Calculator({
               className={tier === "free" ? "active" : ""}
               onClick={() => onTierChange("free")}
             >
-              Free plan
+              Free Tier
             </button>
           </div>
         </div>
       </div>
 
       {problem && <div className="calc-problem small">{problem}</div>}
+
+      {listening && (
+        <div className="mic-strip" role="status" aria-live="polite">
+          <span className="mic-dot" />
+          Listening… speak clearly. Click Mic again to stop.
+        </div>
+      )}
 
       <div className="calc-actions">
         <button
